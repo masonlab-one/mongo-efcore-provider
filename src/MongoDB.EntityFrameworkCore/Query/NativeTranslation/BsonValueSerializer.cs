@@ -68,6 +68,16 @@ internal static class BsonValueSerializer
         return value;
     }
 
+    /// <summary>
+    /// <see cref="BsonValue.Create(object)"/> for a value with no backing property, plus <see cref="DateOnly"/>, which the
+    /// driver doesn't map: it is written as the BSON date at midnight UTC, as the provider stores a <c>DateOnly</c>
+    /// property by default (EF-242).
+    /// </summary>
+    public static BsonValue CreatePropertyLess(object? value)
+        => value is DateOnly dateOnly
+            ? new BsonDateTime(dateOnly.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
+            : BsonValue.Create(value);
+
     private static bool RoundTrips(object converted, object original)
     {
         try

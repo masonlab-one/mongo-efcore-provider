@@ -136,7 +136,7 @@ internal static class MongoValueRenderer
     {
         try
         {
-            return BsonValue.Create(value);
+            return BsonValueSerializer.CreatePropertyLess(value);
         }
         catch (ArgumentException)
         {

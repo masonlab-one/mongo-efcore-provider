@@ -2415,14 +2415,19 @@ Orders.{ "$match" : { "OrderDate" : { "$date" : "1996-07-04T00:00:00Z" } } }
 
     public override async Task Where_DateOnly_FromDateTime(bool async)
     {
-        // Fails: DateOnly support issue EF-242
-        await AssertTranslationFailed(() =>
-            base.Where_DateOnly_FromDateTime(async));
+        if (MongoSpecTestHelpers.IsDriverLinq)
+        {
+            // Fails: DateOnly support issue EF-242
+            await MongoSpecTestHelpers.AssertDriverLinqFailsAsync(() => base.Where_DateOnly_FromDateTime(async));
+            return;
+        }
 
-        AssertMqlLoggedByFallback(
+        await base.Where_DateOnly_FromDateTime(async);
+
+        AssertMql(
             """
-            Orders.
-            """);
+Orders.{ "$match" : { "$and" : [{ "OrderDate" : { "$ne" : null } }, { "$expr" : { "$eq" : [{ "$dateTrunc" : { "date" : "$OrderDate", "unit" : "day" } }, { "$date" : "1996-09-16T00:00:00Z" }] } }] } }
+""");
     }
 
     public override async Task Projecting_Math_Truncate_and_ordering_by_it_twice(bool async)

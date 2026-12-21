@@ -1646,6 +1646,9 @@ internal sealed partial class MongoExpressionTranslator
         if (TryTranslateDateAdd(node, allowNumericWidening, out var dateAdd))
             return dateAdd;
 
+        if (TryTranslateDateOnlyFromDateTime(node, out var dateOnly))
+            return dateOnly;
+
         // These method-call/computed-member arms precede TryResolveMember, which never matches them. A char term
         // becomes a one-char string.
         if (TryMatchIndexOfMethod(node, out var indexOfReceiver, out var indexOfTerm, out var indexOfStart))
@@ -2007,10 +2010,12 @@ internal sealed partial class MongoExpressionTranslator
 
         // A literal built in the query (`new DateTime(2000, 1, 26, 0, 0, 0, DateTimeKind.Utc)`) compared to a property can reach the translator
         // un-evaluated: it is a value like a constant, and serializes as one through the property. A projected literal (no property to serialize
-        // through) is left to the shaper, which evaluates it on the client.
-        return forSerialization is not null && node is NewExpression && TryEvaluateClosedValue(node, out var literal)
-            ? new MongoConstantExpression(literal, forSerialization)
-            : null;
+        // through) is left to the shaper, which evaluates it on the client. A `new DateOnly(...)` operand of a computed comparison
+        // (`DateOnly.FromDateTime(o.OrderDate) == new DateOnly(1996, 9, 16)`, EF-242) has no property either; it renders as its BSON date.
+        if (node is NewExpression && (forSerialization is not null || node.Type == typeof(DateOnly)) && TryEvaluateClosedValue(node, out var literal))
+            return new MongoConstantExpression(literal, forSerialization);
+
+        return null;
     }
 
     private static int _runtimeParameterSeed;

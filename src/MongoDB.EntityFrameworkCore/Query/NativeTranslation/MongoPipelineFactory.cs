@@ -996,7 +996,7 @@ internal sealed class MongoPipelineFactory
         // Property-less primitive (e.g. Skip/Take count): serialize via BsonValue.Create. A char has no BSON form;
         // it only reaches here as a string-operator operand (TranslateCharAsString), so it is a one-char string.
         if (serializer is null)
-            return rawValue is char c ? new BsonString(c.ToString()) : BsonValue.Create(rawValue);
+            return rawValue is char c ? new BsonString(c.ToString()) : BsonValueSerializer.CreatePropertyLess(rawValue);
 
         // Parameterized $in/$nin collection: serialize each element with the element serializer.
         if (isArray)
